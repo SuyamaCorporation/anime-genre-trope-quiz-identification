@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アニメジャンル・お約束展開クイズ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-purple-50 min-h-screen">
+<div class="max-w-3xl mx-auto p-4">
+  <h1 class="text-2xl font-bold text-purple-800 mb-2">アニメジャンル・お約束展開クイズ</h1>
+  <p class="text-gray-500 text-sm mb-5">定番展開・クリシェを見抜け！ジャンル名や現象名を4択で答えよう</p>
+
+  <!-- スタート -->
+  <div id="startScreen" class="bg-white rounded-xl shadow p-8 text-center">
+    <div class="text-5xl mb-4">🎌</div>
+    <h2 class="text-xl font-bold text-gray-800 mb-2">15問クイズ</h2>
+    <p class="text-gray-500 text-sm mb-6">「異世界転生」「ラブコメ」「スポコン」などのお約束展開を見抜け！解答後に名称の由来も解説します。</p>
+    <button onclick="startQuiz()" class="bg-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-purple-700 transition" aria-label="クイズを開始する">クイズを始める</button>
+    <div id="highScoreStart" class="mt-4 text-sm text-gray-400"></div>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quizScreen" class="hidden">
+    <div class="flex justify-between items-center mb-3">
+      <span class="text-sm text-gray-500">問題 <span id="qNum" class="font-bold text-purple-700">1</span>/15</span>
+      <span class="text-sm">スコア: <span id="scoreDisp" class="font-bold text-green-600">0</span></span>
+    </div>
+    <div class="bg-gray-200 rounded-full h-2 mb-4">
+      <div id="progressBar" class="h-2 rounded-full bg-purple-500 transition-all" style="width:6.7%"></div>
+    </div>
+    <div class="bg-white rounded-xl shadow p-5 mb-4">
+      <div id="tropeBadge" class="inline-block text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 mb-2 font-semibold"></div>
+      <div id="qTrope" class="text-base font-semibold text-gray-800 mb-2 leading-relaxed"></div>
+      <div id="qSub" class="text-sm text-gray-400 italic"></div>
+    </div>
+    <div id="choices" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4"></div>
+    <div id="explanation" class="hidden bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-purple-800 mb-4"></div>
+    <div class="text-center">
+      <button id="nextBtn" onclick="nextQ()" class="hidden bg-purple-600 text-white px-8 py-2 rounded-xl font-semibold hover:bg-purple-700 transition" aria-label="次の問題へ">次の問題へ</button>
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div id="resultScreen" class="hidden bg-white rounded-xl shadow p-8 text-center">
+    <div id="resEmoji" class="text-5xl mb-3"></div>
+    <h2 id="resTitle" class="text-xl font-bold text-gray-800 mb-1"></h2>
+    <div id="resScore" class="text-3xl font-bold text-purple-700 mb-2"></div>
+    <div id="resMsg" class="text-gray-500 text-sm mb-6"></div>
+    <div id="rankList" class="mb-6 text-left max-w-xs mx-auto"></div>
+    <button onclick="startQuiz()" class="bg-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-purple-700 transition" aria-label="もう一度挑戦する">もう一度挑戦</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    badge: '異世界転生系',
+    trope: '「主人公がトラックに轢かれ、神様に転生先で好きなスキルを選ばせてもらえる」',
+    sub: 'このジャンルの名称は？',
+    choices: ['なろう系', '異世界転生', 'チートスキル転生', 'トラック転生'],
+    answer: 1,
+    origin: '「異世界転生」は2010年代に「小説家になろう」発のテンプレ。「なろう系」はその投稿サイト名から。「トラック転生」は転生手段のネタ化。正式ジャンル名は「異世界転生」です。'
+  },
+  {
+    badge: 'ラブコメ',
+    trope: '「主人公が階段で転ぶ、直下に上から落ちてきた女の子と唇が重なってしまう」',
+    sub: 'このお約束展開を何という？',
+    choices: ['ドジッ子ヒロイン', 'アクシデントキス', '不可抗力ラブ', 'ハプニングキス'],
+    answer: 1,
+    origin: '「アクシデントキス」「ハプニングキス」は意図せず起こるキスシーンのテンプレ。ラブコメでは意図的でないキスの方が劇的な効果を生むとされます。'
+  },
+  {
+    badge: '主人公補正',
+    trope: '「一般人のはずの主人公が強敵と戦うとき、限界を超えた力が覚醒し敵を圧倒する」',
+    sub: 'このパワーアップ展開を何という？',
+    choices: ['覚醒フラグ', 'スカウターオーバー', '主人公補正', 'ドラゴンパワー'],
+    answer: 2,
+    origin: '「主人公補正」とは主人公だから特別扱いされるという皮肉な呼称。ご都合主義的展開の総称として定着しました。'
+  },
+  {
+    badge: 'スポコン',
+    trope: '「試合中、弱小チームの主人公が強豪相手に劣勢だったが、仲間との絆を思い出して逆転する」',
+    sub: 'このジャンルの名称は？',
+    choices: ['熱血バトル', 'スポーツコメディ', 'スポ根（スポコン）', 'チーム系バトル'],
+    answer: 2,
+    origin: '「スポ根」はスポーツ根性物の略。『巨人の星』や『エースをねらえ！』が原点。現代でも『ハイキュー!!』が代表格。'
+  },
+  {
+    badge: '日常系',
+    trope: '「部活の4人が放課後に喫茶店でお茶しながら他愛ない会話をして終わる。事件は何も起きない」',
+    sub: 'このジャンル・スタイルを何という？',
+    choices: ['まったり系', '日常系（きらら系）', 'ほのぼのコメディ', '4コマ系'],
+    answer: 1,
+    origin: '「きらら系」は漫画誌「まんがタイムきらら」発の日常系スタイル。事件なし・ハーレムなし・ただ可愛い女の子が喋る。'
+  },
+  {
+    badge: 'デレ系',
+    trope: '「普段は冷たいクールな委員長が、主人公のために少しだけ照れながら弁当を作ってくる」',
+    sub: 'この展開に登場するヒロインのキャラタイプを何という？',
+    choices: ['クーデレ', 'ツンデレ', 'ヤンデレ', 'ドジっ子'],
+    answer: 0,
+    origin: '「クーデレ」はクール+デレ（ツンデレのバリエーション）。普段はクールだが内心は恋愛感情を持っているタイプ。「ツンデレ」は敵対的なツンが特徴。'
+  },
+  {
+    badge: '作画崩壊',
+    trope: '「最終話や予算の尽きた回で、キャラクターの顔が著しく崩れ、ネットでネタにされる」',
+    sub: 'この現象を何という？',
+    choices: ['バンク作画', '神作画フリーズ', '作画崩壊', 'コスト削減回'],
+    answer: 2,
+    origin: '「作画崩壊」はアニメ・漫画で作画品質が著しく低下する現象の総称。低予算・短納期・人手不足が原因とされる。'
+  },
+  {
+    badge: '説明台詞',
+    trope: '「悪役が必殺技を繰り出す直前に、その技の仕組みを詳しく主人公に説明してしまう」',
+    sub: 'この定番行動を何という？',
+    choices: ['ラスボス説明ハラスメント', '敵の独り言', '解説マン', '悪役の余裕'],
+    answer: 3,
+    origin: '「悪役の余裕（villain monologue）」は世界共通のクリシェ。「こんなに説明してるから倒される」と視聴者にはバレバレ。'
+  },
+  {
+    badge: '異世界系',
+    trope: '「転生した主人公が、前世の知識でマヨネーズや日本食を作り異世界人を感動させる」',
+    sub: 'この展開のある作品カテゴリを何という？',
+    choices: ['グルメ転生', '知識チート系', '料理ファンタジー', 'ほのぼの異世界'],
+    answer: 1,
+    origin: '「知識チート系」は現代知識を異世界で活用する展開のテンプレ。食べ物・衛生・武器製造などが代表。'
+  },
+  {
+    badge: 'ハーレム系',
+    trope: '「平凡な主人公の周りに様々なタイプの美少女が集まり、全員が主人公を好きになっている」',
+    sub: 'この状況を何という？',
+    choices: ['モテモテ系', 'ハーレム（ハーレム物）', 'ラブコメ多角関係', 'リバース・ハーレム'],
+    answer: 1,
+    origin: '「ハーレム」は1人の主人公（通常男性）に複数のヒロインが集まる構造。女性主人公版は「逆ハーレム」と呼ぶ。'
+  },
+  {
+    badge: '友情パワー',
+    trope: '「仲間に「もう諦めろ」と言われた主人公が「俺は諦めない！」と叫んで立ち上がる」',
+    sub: '「諦めない主人公」が敵に勝つこの展開の根底にあるアニメのテーマは？',
+    choices: ['努力・友情・勝利', '根性・復讐・成長', '仲間・奇跡・希望', '信念・愛・犠牲'],
+    answer: 0,
+    origin: '「努力・友情・勝利」はジャンプ漫画の三大テーマとして有名。『週刊少年ジャンプ』の暗黙の公式とされてきました。'
+  },
+  {
+    badge: '転校生',
+    trope: '「ある日突然、謎めいた美少女が転校してきて主人公の隣の席に座る」',
+    sub: 'このお約束展開の「隣の席」という設定は何のため？',
+    choices: ['台本上の都合', '接点を作るための演出上の定番', '教室のルール', 'キャラデザの制約'],
+    answer: 1,
+    origin: '「隣の席」は主人公とヒロインに自然な接点を作る定番設定。「前後左右に座る」バリエーションも多数存在。'
+  },
+  {
+    badge: 'バトル系',
+    trope: '「強大な敵を倒した直後、さらに強い敵「真の姿」が出現し物語が続く」',
+    sub: 'この展開の通称は？',
+    choices: ['どんでん返し', 'インフレバトル', 'ラスボスラッシュ', 'ラスト前の一波乱'],
+    answer: 1,
+    origin: '「インフレバトル」はキャラクターの強さが際限なく上がり続ける展開。「ドラゴンボール」系バトル漫画で顕著。'
+  },
+  {
+    badge: 'OP・ED',
+    trope: '「最終決戦やクライマックス直前で、作中初のフルサイズOPが流れ视聴者が感動する」',
+    sub: 'この演出手法を何という？',
+    choices: ['OP被せ', 'OPインサート', 'フルOP演出', 'OPバンク'],
+    answer: 1,
+    origin: '「OPインサート（OP挿入）」は本編クライマックスに作品OPを挿入する手法。アニメ史に残る名シーンに多く使われます。'
+  },
+  {
+    badge: '予告台詞',
+    trope: '「次回予告の最後に「次回、衝撃の展開！　お楽しみに！」と言いながら次回は日常回」',
+    sub: 'この肩透かし展開を何という？',
+    choices: ['釣りサムネ', '詐欺予告', '日常回オチ', 'ギャップ回'],
+    answer: 1,
+    origin: '「詐欺予告」はアニメ・映画の予告で実際より衝撃的に見せるマーケティング手法。視聴者にはお約束として愛されることも。'
+  },
+];
+
+let shuffled = [];
+let currentQ = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function startQuiz() {
+  shuffled = shuffle(QUESTIONS);
+  currentQ = 0; score = 0; answered = false;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  showQ();
+}
+
+function showQ() {
+  answered = false;
+  const q = shuffled[currentQ];
+  document.getElementById('qNum').textContent = currentQ + 1;
+  document.getElementById('scoreDisp').textContent = score;
+  document.getElementById('progressBar').style.width = ((currentQ + 1) / 15 * 100) + '%';
+  document.getElementById('tropeBadge').textContent = q.badge;
+  document.getElementById('qTrope').textContent = q.trope;
+  document.getElementById('qSub').textContent = q.sub;
+  document.getElementById('explanation').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'w-full text-left bg-white border-2 border-gray-200 rounded-xl px-4 py-3 text-sm font-medium hover:border-purple-400 hover:bg-purple-50 transition';
+    btn.textContent = c;
+    btn.setAttribute('aria-label', `選択肢 ${i+1}: ${c}`);
+    btn.onclick = () => selectAns(i);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function selectAns(idx) {
+  if (answered) return;
+  answered = true;
+  const q = shuffled[currentQ];
+  const btns = document.getElementById('choices').querySelectorAll('button');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === q.answer) b.className = b.className.replace('border-gray-200 hover:border-purple-400 hover:bg-purple-50', 'border-green-500 bg-green-50 text-green-800');
+  });
+  if (idx === q.answer) {
+    score++;
+    btns[idx].className = btns[idx].className.replace('border-gray-200 hover:border-purple-400 hover:bg-purple-50', 'border-green-500 bg-green-100 text-green-800');
+  } else {
+    btns[idx].className = btns[idx].className.replace('border-gray-200 hover:border-purple-400 hover:bg-purple-50', 'border-red-500 bg-red-50 text-red-800');
+  }
+  document.getElementById('scoreDisp').textContent = score;
+  const exp = document.getElementById('explanation');
+  exp.textContent = (idx === q.answer ? '✅ 正解！ ' : '❌ 不正解。') + q.origin;
+  exp.classList.remove('hidden');
+  document.getElementById('nextBtn').classList.remove('hidden');
+}
+
+function nextQ() {
+  currentQ++;
+  if (currentQ >= 15) showResult();
+  else showQ();
+}
+
+function showResult() {
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  const pct = score / 15;
+  let emoji, title, msg;
+  if (pct >= 0.9) { emoji = '🏆'; title = 'アニメ評論家レベル！'; msg = '全テンプレを把握済み。アニメ語りが止まらないはず。'; }
+  else if (pct >= 0.7) { emoji = '📺'; title = 'アニメ通！'; msg = 'かなりの視聴量。さらに深みへ。'; }
+  else if (pct >= 0.5) { emoji = '🎌'; title = 'まずまずのオタク'; msg = 'もっとアニメを見よう！'; }
+  else { emoji = '📖'; title = '修行不足！'; msg = 'アニメ修行を開始してください。'; }
+  document.getElementById('resEmoji').textContent = emoji;
+  document.getElementById('resTitle').textContent = title;
+  document.getElementById('resScore').textContent = `${score} / 15点`;
+  document.getElementById('resMsg').textContent = msg;
+
+  const scores = JSON.parse(localStorage.getItem('anime_quiz_scores') || '[]');
+  scores.push({ score, date: new Date().toLocaleDateString('ja-JP') });
+  scores.sort((a, b) => b.score - a.score);
+  if (scores.length > 5) scores.pop();
+  localStorage.setItem('anime_quiz_scores', JSON.stringify(scores));
+
+  document.getElementById('rankList').innerHTML = '<div class="text-sm font-semibold text-gray-600 mb-2">ベスト記録</div>' +
+    scores.map((r, i) => `<div class="flex justify-between text-sm py-1 border-b last:border-0"><span>${i+1}位 ${escapeHtml(r.date)}</span><span class="font-bold text-purple-600">${escapeHtml(String(r.score))}点</span></div>`).join('');
+}
+
+const hs = JSON.parse(localStorage.getItem('anime_quiz_scores') || '[]');
+if (hs.length > 0) document.getElementById('highScoreStart').textContent = `ベスト: ${hs[0].score}/15点`;
+</script>
+</body>
+</html>
